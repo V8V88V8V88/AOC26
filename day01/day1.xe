@@ -1,4 +1,6 @@
-# Day 1: find the 3 IDs that show up the most, then multiply them.
+# Day 1
+# Part 1: find the 3 IDs that show up the most, then multiply them.
+# Part 2: find the 3 IDs that show up the least, then multiply them.
 
 # Step 1: Read the file and turn each line into a number.
 # "57\n57\n55" becomes [57, 57, 55]
@@ -8,21 +10,27 @@ ids = [parse_int(id) for id in split(read_file("input.txt"))]
 # [57, 57, 55] becomes {57: 2, 55: 1}
 counts = {id: count(ids, id) for id in ids}
 
-# Step 3: Pick the most common ID, 3 times in a row.
-answer = 1
-for i in range(3):
-    # Find the biggest count left in the map.
-    most = max(values(counts))
+# Step 3: Pick 3 IDs and multiply them.
+# "pick" is max for Part 1 (most common) and min for Part 2 (least common).
+fun solve(pick):
+    # Work on a copy, so removing IDs here does not change "counts".
+    left = copy(counts)
+    answer = 1
+    for i in range(3):
+        # Find the biggest (or smallest) count left in the map.
+        target = pick(values(left))
 
-    # Find the ID that has that count.
-    best = [id for id, c in items(counts) if c == most][0]
-    print(f"ID {best} appears {most} times")
+        # Find the ID that has that count.
+        best = [id for id, c in items(left) if c == target][0]
+        print(f"ID {best} appears {target} times")
 
-    # Multiply it into the answer.
-    answer *= best
+        # Multiply it into the answer.
+        answer *= best
 
-    # Remove it, so the next round finds the next most common ID.
-    remove(counts, best)
+        # Remove it, so the next round finds the next ID.
+        remove(left, best)
+    return answer
 
-# Step 4: Print the final answer.
-print(answer)
+# Step 4: Print both answers.
+print("Part 1:", solve(max))
+print("Part 2:", solve(min))
