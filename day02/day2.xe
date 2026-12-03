@@ -1,0 +1,48 @@
+# Day 2: the robot starts on red and walks to the next waypoint of each color.
+# Part 1: follow the program as it is and add up every step.
+# Part 2: reorder the program so every move is as long as possible.
+
+# The colors repeat in this order. A color's place in this text is its number.
+colors = "roygbv"
+
+# Read the program and remove the line break at the end.
+program = trim(read_file("input.txt"))
+
+# Steps forward from color "here" to the next waypoint of color "target".
+# If it is the same color, the robot walks to the next one, 6 steps away.
+fun steps(here, target):
+    s = (target - here) % 6
+    if s == 0:
+        return 6
+    return s
+
+
+# Part 1: go through the program letter by letter.
+here = 0
+total = 0
+for letter in program:
+    target = find(colors, letter)
+    total += steps(here, target)
+    here = target
+
+print("Part 1:", total)
+
+
+# Part 2: count how many of each color we have, then always use the farthest one.
+# left[0] is how many "r" are left, left[1] how many "o", and so on.
+left = [count(program, c) for c in colors]
+
+here = 0
+total = 0
+for i in range(length(program)):
+    # Try the farthest move first: 6 steps, then 5, then 4, down to 1.
+    for s in [6, 5, 4, 3, 2, 1]:
+        target = (here + s) % 6
+        # Use this color if we still have one left.
+        if left[target] > 0:
+            left[target] -= 1
+            total += s
+            here = target
+            break
+
+print("Part 2:", total)
