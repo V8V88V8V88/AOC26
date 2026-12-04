@@ -1,0 +1,28 @@
+grid = split(read_file("input.txt"))
+height, width = length(grid), length(grid[0])
+
+fun is_tree(row, col):
+    return row >= 0 and row < height and col >= 0 and col < width and grid[row][col] == "#"
+
+fun count_squares():
+    trees = [[row, col] for row in range(height) for col in range(width) if grid[row][col] == "#"]
+    upright, any_angle = 0, 0
+
+    for i in range(length(trees)):
+        row1, col1 = trees[i]
+        for j in range(i + 1, length(trees)):
+            row2, col2 = trees[j]
+            down, right = row2 - row1, col2 - col1
+            if down > col1:
+                break
+
+            if right > 0 and is_tree(row2 + right, col2 - down) and is_tree(row1 + right, col1 - down):
+                any_angle += 1
+                if down == 0:
+                    upright += 1
+
+    return upright, any_angle
+
+part1, part2 = count_squares()
+print("Part 1:", part1)
+print("Part 2:", part2)
