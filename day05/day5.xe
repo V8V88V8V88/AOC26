@@ -1,0 +1,43 @@
+buttons = [button[1:-1] for button in split(read_file("input.txt"))]
+
+fun octal(value):
+    digits = ""
+    while value > 0:
+        digits = f"{value % 8}{digits}"
+        value = value // 8
+    return parse_int(digits) if digits else 0
+
+fun press(value, button):
+    if button == "oct":
+        return octal(value)
+    if button == "bksp":
+        return value // 10
+    if starts_with(button, "*"):
+        return value * parse_int(button[1:])
+    if starts_with(button, "/"):
+        return value // parse_int(button[1:])
+    if "->" in button:
+        old, new = split(button, "->")
+        return parse_int(replace(f"{value}", old, new))
+    return parse_int(button) if value == 0 else parse_int(f"{value}{button}")
+
+reachable = set([0])
+latest = [0]
+for step in range(3):
+    latest = set([press(value, button) for value in latest for button in buttons])
+    reachable = union(reachable, latest)
+
+print("Part 1:", sum([value for value in reachable]))
+
+fun every_number():
+    seen = set([0])
+    queue = [0]
+    while queue:
+        value = pop(queue, 0)
+        for button in buttons:
+            pressed = press(value, button)
+            if pressed <= 9999 and add(seen, pressed):
+                append(queue, pressed)
+    return sum([value for value in seen])
+
+print("Part 2:", every_number())
