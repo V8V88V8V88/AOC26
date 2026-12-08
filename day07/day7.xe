@@ -1,0 +1,55 @@
+fun point(text):
+    return [parse_int(number) for number in split(text, ",")]
+
+fun read_equations(text):
+    equations = []
+    for line in split(trim(text), "\n"):
+        name, rule = split(line, " is ")
+        match split(rule):
+            case ["at", spot]:
+                append(equations, [{name: 1}, point(spot)])
+            case ["between", first, "and", second]:
+                weights = {name: 2}
+                for other in [first, second]:
+                    weights[other] = get(weights, other, 0) - 1
+                append(equations, [weights, [0, 0]])
+            case [step, "from", start]:
+                append(equations, [{name: 1, start: -1}, point(step)])
+    return equations
+
+fun substitute(equation, name, pivot):
+    weights, total = equation
+    pivot_weights, pivot_total = pivot
+    factor = weights[name]
+    remove(weights, name)
+    for other, weight in items(pivot_weights):
+        weights[other] = get(weights, other, 0) - factor * weight
+        if abs(weights[other]) < 1e-9: remove(weights, other)
+    for axis in [0, 1]: total[axis] -= factor * pivot_total[axis]
+
+fun solve(equations):
+    pivots = {}
+    for equation in equations:
+        weights, total = equation
+        for name in list(weights):
+            if has_key(pivots, name): substitute(equation, name, pivots[name])
+        if not weights: continue
+        name = list(weights)[0]
+        scale = weights[name]
+        remove(weights, name)
+        for other in list(weights): weights[other] /= scale
+        for axis in [0, 1]: total[axis] /= scale
+        for pivot in values(pivots):
+            if has_key(pivot[0], name): substitute(pivot, name, equation)
+        pivots[name] = equation
+    return pivots
+
+fun position(pivots, name):
+    weights, total = pivots[name]
+    assert(not weights, f"{name} has more than one possible position")
+    return f"{round(total[0])},{round(total[1])}"
+
+fun main():
+    pivots = solve(read_equations(read_file("input.txt")))
+    print("Part 1:", position(pivots, "SHOVEL"))
+    print("Part 2:", position(pivots, "X"))
