@@ -1,0 +1,64 @@
+pins = {"1": [47, 30], "2": [29, 59], "3": [56, 35]}
+
+fun connect(wires, light, other):
+    if not has_key(wires, light):
+        wires[light] = []
+    append(wires[light], other)
+
+fun read_wires(path):
+    wires = {}
+    for line in split(read_file(path)):
+        light, others = split(line, "-")
+        for other in split(others, ","):
+            connect(wires, light, other)
+            connect(wires, other, light)
+    return wires
+
+fun distances_from(wires, start):
+    distance = {start: 0}
+    queue = [start]
+    while queue:
+        light = pop(queue, 0)
+        for neighbor in wires[light]:
+            if not has_key(distance, neighbor):
+                distance[neighbor] = distance[light] + 1
+                append(queue, neighbor)
+    return distance
+
+fun place_lights(wires):
+    corners = [light for light in wires if length(wires[light]) == 2]
+    from_corner = distances_from(wires, corners[0])
+    next_corner = min(corners[1:], key = lambda corner: from_corner[corner])
+    from_next_corner = distances_from(wires, next_corner)
+    side = from_corner[next_corner]
+    positions = {}
+    for light in wires:
+        a, b = from_corner[light], from_next_corner[light]
+        positions[light] = [(a + b - side) // 2, (a - b + side) // 2]
+    return positions
+
+fun middle_light(positions):
+    half = max([position[0] for position in values(positions)]) // 2
+    for light, position in items(positions):
+        if position == [half, half]:
+            return light
+
+fun turn(position, way):
+    x, y = position
+    return [[x, y], [-x, y], [x, -y], [-x, -y], [y, x], [-y, x], [y, -x], [-y, -x]][way]
+
+fun locate(positions, pins, wanted):
+    for way in range(8):
+        start = turn(positions["1"], way)
+        shift_x, shift_y = pins["1"][0] - start[0], pins["1"][1] - start[1]
+        placed = {}
+        for light in [wanted, "1", "2", "3"]:
+            x, y = turn(positions[light], way)
+            placed[light] = [x + shift_x, y + shift_y]
+        if all([placed[light] == pins[light] for light in pins]):
+            x, y = placed[wanted]
+            return f"{x},{y}"
+
+positions = place_lights(read_wires("input.txt"))
+print("Part 1:", middle_light(positions))
+print("Part 2:", locate(positions, pins, "2026"))
