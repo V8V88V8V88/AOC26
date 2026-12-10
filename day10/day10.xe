@@ -1,0 +1,74 @@
+fun distances(grid, start):
+    distance = {start: 0}
+    queue = [start]
+    while queue:
+        row, col = pop(queue, 0)
+        for next in [[row - 1, col], [row + 1, col], [row, col - 1], [row, col + 1]]:
+            if grid[next[0]][next[1]] != "#" and not has_key(distance, next):
+                distance[next] = distance[[row, col]] + 1
+                append(queue, next)
+    return distance
+
+fun fewest_moves(region):
+    grid = split(region, "\n")
+    find = lambda tile: [[row, col] for row in range(length(grid)) for col in range(length(grid[row])) if grid[row][col] == tile]
+    shelters = find("S")
+    cost = []
+    for robot in find("@"):
+        reach = distances(grid, robot)
+        append(cost, [get(reach, shelter, 1_000_000) for shelter in shelters])
+
+    best = {}
+    fun cheapest(robot, used):
+        if robot == length(cost): return 0
+        if has_key(best, used): return best[used]
+        options = []
+        for shelter in range(length(shelters)):
+            if (used // 2 ** shelter) % 2 == 0:
+                append(options, cost[robot][shelter] + cheapest(robot + 1, used + 2 ** shelter))
+        best[used] = min(options)
+        return best[used]
+
+    return cheapest(0, 0)
+
+fun broadcast_moves(region):
+    grid = split(region, "\n")
+    width = length(grid[0])
+    tiles = join(grid, "")
+    steps = [-width, width, -1, 1]
+
+    to_shelter = {}
+    queue = [cell for cell in range(length(tiles)) if tiles[cell] == "S"]
+    for cell in queue: to_shelter[cell] = 0
+    while queue:
+        cell = pop(queue, 0)
+        for step in steps:
+            if tiles[cell + step] != "#" and not has_key(to_shelter, cell + step):
+                to_shelter[cell + step] = to_shelter[cell] + 1
+                append(queue, cell + step)
+
+    fun farthest(robots): return max([to_shelter[cell] for cell in robots])
+
+    start = [cell for cell in range(length(tiles)) if tiles[cell] == "@"]
+    fewest = {start: 0}
+    queue = [[farthest(start), 0, start]]
+    while queue:
+        estimate, moves, robots = heap_pop(queue)
+        if moves > fewest[robots]: continue
+        if farthest(robots) == 0: return moves
+        for step in steps:
+            moved = [cell if tiles[cell + step] == "#" else cell + step for cell in robots]
+            if moves + 1 < get(fewest, moved, moves + 2):
+                fewest[moved] = moves + 1
+                heap_push(queue, [moves + 1 + farthest(moved), moves + 1, moved])
+
+fun product_of_moves(text, solve):
+    total = 1
+    for region in split(trim(text), "\n\n"):
+        total *= solve(region)
+    return total
+
+fun main():
+    text = read_file("input.txt")
+    print("Part 1:", product_of_moves(text, fewest_moves))
+    print("Part 2:", product_of_moves(text, broadcast_moves))
