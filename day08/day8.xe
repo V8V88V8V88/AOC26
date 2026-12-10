@@ -1,0 +1,19 @@
+fun letter_at(seed, position):
+    while position >= length(seed):
+        extra = position - length(seed)
+        step = floor(sqrt(2 * extra))
+        while step * (step + 1) // 2 <= extra:
+            step += 1
+        while (step - 1) * step // 2 > extra:
+            step -= 1
+        offset = extra - (step - 1) * step // 2
+        position = 2 * step - 2 - offset
+    return seed[position]
+
+fun password(path, shift):
+    seed, start, size = [split(line, ": ")[1] for line in split(trim(read_file(path)), "\n")]
+    first = parse_int(start) + shift - 1
+    return join([letter_at(seed, i) for i in range(first, first + parse_int(size))], "")
+
+print("Part 1:", password("input.txt", 0))
+print("Part 2:", password("input.txt", 100_000_000_000_000))
