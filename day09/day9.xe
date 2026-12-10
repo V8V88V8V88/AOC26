@@ -1,0 +1,69 @@
+const LINKS = {"|": "UD", "-": "LR", "F": "DR", "7": "DL", "L": "UR", "J": "UL"}
+const SHAPES = {"UD": "|", "LR": "-", "DR": "F", "DL": "7", "UR": "L", "UL": "J"}
+const COST = {"|": 2, "-": 3, "F": 5, "7": 7, "L": 11, "J": 13}
+const STEPS = {"U": [-1, 0], "D": [1, 0], "L": [0, -1], "R": [0, 1]}
+
+fun repair_time(text, single_loop):
+    grid = split(trim(text), "\n")
+    height, width = length(grid), length(grid[0])
+    tiles = join(grid, "")
+    size = length(tiles)
+    cells = [cell for cell in range(size) if tiles[cell] != "#"]
+
+    fun neighbor(cell, way):
+        down, right = STEPS[way]
+        row, col = cell // width + down, cell % width + right
+        if row < 0 or row >= height or col < 0 or col >= width or grid[row][col] == "#": return none
+        return row * width + col
+
+    edges = {}
+    links = {cell: {} for cell in cells}
+    for cell in cells:
+        for way in "UDLR":
+            other = neighbor(cell, way)
+            if other == none: continue
+            key = min(cell, other) * size + max(cell, other)
+            links[cell][way] = key
+            if tiles[cell] != ".": edges[key] = way in LINKS[tiles[cell]]
+            elif not has_key(edges, key): edges[key] = none
+
+    changed = true
+    while changed:
+        changed = false
+        for cell in cells:
+            linked = [key for key in values(links[cell]) if edges[key] == true]
+            unknown = [key for key in values(links[cell]) if edges[key] == none]
+            if unknown and length(linked) == 2:
+                for key in unknown: edges[key] = false
+                changed = true
+            elif unknown and length(linked) + length(unknown) == 2:
+                for key in unknown: edges[key] = true
+                changed = true
+
+        if not single_loop: continue
+        group = {cell: cell for cell in cells}
+        fun find(cell):
+            while group[cell] != cell: cell = group[cell]
+            return cell
+        linked_total = 0
+        for key in edges:
+            if edges[key] == true:
+                group[find(key // size)] = find(key % size)
+                linked_total += 1
+        for key in edges:
+            if edges[key] == none and find(key // size) == find(key % size) and linked_total + 1 < length(cells):
+                edges[key] = false
+                changed = true
+
+    total = 0
+    for cell in cells:
+        states = [edges[key] for key in values(links[cell])]
+        if none in states: continue
+        ways = join([way for way in links[cell] if edges[links[cell][way]] == true], "")
+        total += COST[SHAPES[ways]] * (1 + cell // width + 1000 * (cell % width))
+    return total
+
+fun main():
+    text = read_file("input.txt")
+    print("Part 1:", repair_time(text, false))
+    print("Part 2:", repair_time(text, true))
